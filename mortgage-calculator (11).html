@@ -1,0 +1,1562 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ипотечный калькулятор</title>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@300;400;600;700&family=Onest:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0c10;
+    --surface: #111318;
+    --card: #161a22;
+    --border: #1e2330;
+    --accent: #4fffb0;
+    --accent2: #00d4ff;
+    --warn: #ff6b35;
+    --text: #e8edf5;
+    --muted: #5a6380;
+    --input-bg: #0d1017;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Onest', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 40px 20px;
+    background-image: radial-gradient(ellipse 80% 60% at 50% -20%, rgba(79,255,176,0.07) 0%, transparent 70%);
+  }
+  h1 {
+    font-family: 'Unbounded', sans-serif;
+    font-size: clamp(1.4rem, 4vw, 2.2rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    text-align: center;
+    margin-bottom: 8px;
+  }
+  h1 span { color: var(--accent); }
+  .subtitle { text-align: center; color: var(--muted); font-size: 0.9rem; margin-bottom: 40px; }
+  .wrapper { max-width: 1200px; margin: 0 auto; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px;
+  }
+  .card-title {
+    font-family: 'Unbounded', sans-serif;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 16px;
+  }
+  label {
+    display: block;
+    font-size: 0.82rem;
+    color: var(--muted);
+    margin-bottom: 6px;
+    margin-top: 16px;
+  }
+  label:first-of-type { margin-top: 0; }
+  input[type="number"], input[type="text"], input[type="month"] {
+    width: 100%;
+    background: var(--input-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 11px 14px;
+    color: var(--text);
+    font-family: 'Onest', sans-serif;
+    font-size: 0.95rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  input[type="number"]:focus, input[type="month"]:focus, input[type="text"]:focus { border-color: var(--accent); }
+
+  .money-input-wrap { position: relative; }
+  .money-input-wrap input { width: 100%; }
+  .down-pct-badge {
+    position: absolute;
+    right: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-family: 'Unbounded', sans-serif;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--muted);
+    opacity: 0.5;
+    pointer-events: none;
+    user-select: none;
+    transition: opacity 0.2s;
+  }
+  .money-input-wrap input:focus ~ .down-pct-badge { opacity: 0.25; }
+  input[type="range"] {
+    width: 100%;
+    -webkit-appearance: none;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--border);
+    outline: none;
+    cursor: pointer;
+    margin-top: 8px;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 12px rgba(79,255,176,0.5);
+    cursor: pointer;
+    transition: transform 0.15s;
+  }
+  input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.2); }
+  .range-labels { display: flex; justify-content: space-between; font-size: 0.72rem; color: var(--muted); margin-top: 4px; }
+  .quick-btns { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 8px; }
+  .qbtn {
+    padding: 5px 12px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: var(--input-bg);
+    color: var(--muted);
+    font-family: 'Onest', sans-serif;
+    font-size: 0.76rem;
+    cursor: pointer;
+    transition: all 0.18s;
+    white-space: nowrap;
+  }
+  .qbtn:hover { border-color: var(--accent); color: var(--accent); }
+  .qbtn.active { border-color: var(--accent); color: var(--accent); background: rgba(79,255,176,0.08); }
+  .qbtn.rate-btn { border-color: rgba(0,212,255,0.25); color: var(--accent2); }
+  .qbtn.rate-btn:hover, .qbtn.rate-btn.active { border-color: var(--accent2); background: rgba(0,212,255,0.1); color: #fff; }
+  .btn-primary {
+    display: block; width: 100%; margin-top: 20px; padding: 15px;
+    background: var(--accent); color: #000;
+    font-family: 'Unbounded', sans-serif; font-size: 0.8rem; font-weight: 700;
+    letter-spacing: 0.05em; border: none; border-radius: 12px; cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-primary:hover { background: #3ef0a0; box-shadow: 0 0 30px rgba(79,255,176,0.3); transform: translateY(-1px); }
+  .btn-secondary {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 11px 18px; background: transparent; border: 1px solid var(--accent);
+    color: var(--accent); font-family: 'Unbounded', sans-serif; font-size: 0.7rem;
+    font-weight: 600; letter-spacing: 0.05em; border-radius: 10px; cursor: pointer;
+    transition: all 0.2s; width: 100%; margin-bottom: 12px;
+  }
+  .btn-secondary:hover { background: rgba(79,255,176,0.07); }
+  .type-row { display: flex; gap: 10px; margin-bottom: 16px; }
+  .type-btn {
+    flex: 1; padding: 9px 10px; border-radius: 9px; border: 1px solid var(--border);
+    background: transparent; color: var(--muted); font-size: 0.78rem; cursor: pointer;
+    transition: all 0.2s; text-align: center;
+  }
+  .type-btn.active { border-color: var(--accent); color: var(--accent); background: rgba(79,255,176,0.08); }
+  /* Results */
+  .results { grid-column: 1 / -1; display: none; animation: fadeUp 0.4s ease; }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+  .results.visible { display: block; }
+  .stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 14px; margin-bottom: 20px; }
+  @media (max-width: 700px) { .stats-row { grid-template-columns: 1fr 1fr; } }
+  .stat {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    padding: 18px; position: relative; overflow: hidden;
+  }
+  .stat::after { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: var(--accent); }
+  .stat.warn::after { background: var(--warn); }
+  .stat.blue::after { background: var(--accent2); }
+  .stat.gold::after { background: #ffd700; }
+  .stat-label { font-size: 0.72rem; color: var(--muted); margin-bottom: 8px; }
+  .stat-value { font-family: 'Unbounded', sans-serif; font-size: clamp(0.9rem, 2.5vw, 1.35rem); font-weight: 700; line-height: 1; }
+  .stat.warn .stat-value { color: var(--warn); }
+  .stat.blue .stat-value { color: var(--accent2); }
+  .stat.gold .stat-value { color: #ffd700; }
+  .results-body { display: grid; grid-template-columns: 1fr 370px; gap: 20px; }
+  @media (max-width: 960px) { .results-body { grid-template-columns: 1fr; } }
+  .chart-wrap { position: relative; height: 220px; margin-bottom: 20px; }
+  .table-wrap { max-height: 400px; overflow-y: auto; border-radius: 12px; border: 1px solid var(--border); }
+  .table-wrap::-webkit-scrollbar { width: 6px; }
+  .table-wrap::-webkit-scrollbar-track { background: var(--card); }
+  .table-wrap::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+  thead th {
+    background: var(--surface); padding: 11px 12px; text-align: left;
+    font-family: 'Unbounded', sans-serif; font-size: 0.6rem; letter-spacing: 0.1em;
+    color: var(--muted); position: sticky; top: 0; z-index: 1;
+  }
+  tbody tr { border-top: 1px solid var(--border); transition: background 0.15s; }
+  tbody tr:hover { background: rgba(255,255,255,0.02); }
+  tbody td { padding: 9px 12px; }
+  .early-row { background: rgba(255,215,0,0.04) !important; }
+  .early-row td:first-child::before { content: '★ '; color: #ffd700; font-size: 0.7rem; }
+  .promo-row { background: rgba(79,255,176,0.03) !important; }
+  .promo-dot { color: var(--accent); font-size: 0.65rem; }
+  /* Early payment tooltip */
+  .ep-tooltip-wrap { position: relative; display: inline-block; cursor: default; }
+  .ep-tooltip-wrap .ep-tip {
+    visibility: hidden; opacity: 0;
+    position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%);
+    background: #1a2035; border: 1px solid rgba(255,215,0,0.5);
+    color: #ffd700; font-size: 0.72rem; font-family: 'Onest', sans-serif;
+    white-space: nowrap; padding: 7px 12px; border-radius: 8px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+    pointer-events: none; transition: opacity 0.15s; z-index: 100;
+  }
+  .ep-tooltip-wrap .ep-tip::after {
+    content: ''; position: absolute; top: 100%; left: 50%; transform: translateX(-50%);
+    border: 5px solid transparent; border-top-color: rgba(255,215,0,0.5);
+  }
+  .ep-tooltip-wrap:hover .ep-tip { visibility: visible; opacity: 1; }
+  /* YEARLY PANEL */
+  .yearly-panel {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+    padding: 22px; display: flex; flex-direction: column;
+  }
+  .yp-title { font-family: 'Unbounded', sans-serif; font-size: 0.68rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); margin-bottom: 18px; }
+  .year-display { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 12px; }
+  .year-num { font-family: 'Unbounded', sans-serif; font-size: 2.8rem; font-weight: 700; color: var(--accent2); line-height: 1; }
+  .year-label { text-align: right; }
+  .year-label-main { font-size: 0.9rem; font-weight: 600; color: var(--text); }
+  .year-label-sub { font-size: 0.7rem; color: var(--muted); margin-top: 3px; }
+  #yearSlider {
+    -webkit-appearance: none; width: 100%; height: 6px; border-radius: 3px;
+    background: var(--border); outline: none; cursor: pointer;
+  }
+  #yearSlider::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%;
+    background: var(--accent2); box-shadow: 0 0 16px rgba(0,212,255,0.6);
+    cursor: pointer; transition: transform 0.12s;
+  }
+  #yearSlider::-webkit-slider-thumb:hover { transform: scale(1.15); }
+  .year-ticks { display: flex; justify-content: space-between; font-size: 0.65rem; color: var(--muted); margin-top: 5px; margin-bottom: 16px; }
+  .ys-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+  .ys-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+    padding: 13px; position: relative; overflow: hidden; transition: border-color 0.2s; cursor: default;
+  }
+  .ys-card:hover { border-color: rgba(255,255,255,0.1); }
+  .ys-card::after { content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 2px; }
+  .ys-card.c1::after { background: var(--warn); }
+  .ys-card.c2::after { background: var(--accent); }
+  .ys-card.c3::after { background: var(--accent2); }
+  .ys-card.c4::after { background: #ffd700; }
+  .ys-lbl { font-size: 0.65rem; color: var(--muted); margin-bottom: 6px; }
+  .ys-val { font-family: 'Unbounded', sans-serif; font-size: 0.95rem; font-weight: 700; line-height: 1; transition: all 0.25s; }
+  .ys-card.c1 .ys-val { color: var(--warn); }
+  .ys-card.c2 .ys-val { color: var(--accent); }
+  .ys-card.c3 .ys-val { color: var(--accent2); }
+  .ys-card.c4 .ys-val { color: #ffd700; }
+  .progress-bar { height: 7px; background: var(--border); border-radius: 4px; overflow: hidden; margin-top: 12px; margin-bottom: 5px; }
+  .progress-fill { height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--accent) 0%, var(--accent2) 100%); transition: width 0.4s ease; }
+  .progress-labels { display: flex; justify-content: space-between; font-size: 0.7rem; color: var(--muted); margin-bottom: 14px; }
+  .cum-section-title { font-family: 'Unbounded', sans-serif; font-size: 0.62rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
+  .cum-bar-list { display: flex; flex-direction: column; gap: 4px; max-height: 200px; overflow-y: auto; padding-right: 4px; }
+  .cum-bar-list::-webkit-scrollbar { width: 4px; }
+  .cum-bar-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+  .cum-row {
+    display: grid; grid-template-columns: 28px 1fr 86px; align-items: center; gap: 7px;
+    font-size: 0.72rem; padding: 5px 6px; border-radius: 6px; transition: background 0.15s; cursor: pointer;
+  }
+  .cum-row:hover { background: rgba(255,255,255,0.03); }
+  .cum-row.highlighted { background: rgba(0,212,255,0.09); outline: 1px solid rgba(0,212,255,0.2); outline-offset: -1px; }
+  .cum-yr { color: var(--muted); font-family: 'Unbounded', sans-serif; font-size: 0.58rem; text-align: right; }
+  .cum-track { height: 7px; background: var(--border); border-radius: 4px; overflow: hidden; }
+  .cum-fill { height: 100%; border-radius: 4px; background: linear-gradient(90deg, rgba(255,107,53,0.85), rgba(255,107,53,0.4)); transition: width 0.3s; }
+  .cum-fill.hl { background: linear-gradient(90deg, var(--accent2), rgba(0,212,255,0.4)); }
+  .cum-amt { color: var(--text); text-align: right; font-variant-numeric: tabular-nums; font-size: 0.7rem; }
+  .no-data { text-align: center; color: var(--muted); font-size: 0.82rem; padding: 40px 20px; }
+
+  /* Promo buttons */
+  .promo-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+  .btn-promo {
+    position: relative;
+    padding: 12px 10px 10px;
+    border-radius: 12px;
+    border: 1px solid;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.2s;
+    overflow: hidden;
+  }
+  .btn-promo::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .btn-promo:hover::before { opacity: 1; }
+  .btn-promo:hover { transform: translateY(-2px); }
+  .btn-promo:active { transform: translateY(0); }
+
+  /* Active promo program highlight */
+  .btn-promo.promo-active {
+    transform: translateY(-2px);
+    box-shadow: 0 0 0 2px currentColor, 0 6px 24px rgba(0,0,0,0.3);
+  }
+  .btn-promo-1.promo-active { box-shadow: 0 0 0 2px var(--accent), 0 6px 24px rgba(79,255,176,0.2); }
+  .btn-promo-2.promo-active { box-shadow: 0 0 0 2px #ffd700,     0 6px 24px rgba(255,215,0,0.2);   }
+  .btn-promo.promo-active .promo-badge { opacity: 1; }
+  .btn-promo.promo-active::after {
+    content: ' ✓';
+    position: absolute; top: 6px; right: 8px;
+    font-size: 0.65rem; font-weight: 700;
+  }
+  .btn-promo-1.promo-active::after { color: var(--accent); }
+  .btn-promo-2.promo-active::after { color: #ffd700; }
+
+  .btn-promo-1 {
+    background: linear-gradient(135deg, rgba(79,255,176,0.08) 0%, rgba(0,212,255,0.05) 100%);
+    border-color: rgba(79,255,176,0.35);
+  }
+  .btn-promo-1::before { background: linear-gradient(135deg, rgba(79,255,176,0.14), rgba(0,212,255,0.08)); }
+  .btn-promo-1:hover { border-color: rgba(79,255,176,0.7); box-shadow: 0 4px 20px rgba(79,255,176,0.15); }
+
+  .btn-promo-2 {
+    background: linear-gradient(135deg, rgba(255,215,0,0.08) 0%, rgba(255,107,53,0.05) 100%);
+    border-color: rgba(255,215,0,0.35);
+  }
+  .btn-promo-2::before { background: linear-gradient(135deg, rgba(255,215,0,0.14), rgba(255,107,53,0.08)); }
+  .btn-promo-2:hover { border-color: rgba(255,215,0,0.7); box-shadow: 0 4px 20px rgba(255,215,0,0.15); }
+
+  .promo-badge {
+    display: inline-block;
+    font-family: 'Unbounded', sans-serif;
+    font-size: 0.52rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    padding: 2px 6px;
+    border-radius: 4px;
+    margin-bottom: 5px;
+  }
+  .btn-promo-1 .promo-badge { background: rgba(79,255,176,0.15); color: var(--accent); }
+  .btn-promo-2 .promo-badge { background: rgba(255,215,0,0.15); color: #ffd700; }
+
+  .promo-main {
+    font-family: 'Unbounded', sans-serif;
+    font-size: 0.72rem;
+    font-weight: 700;
+    line-height: 1.2;
+    margin-bottom: 3px;
+  }
+  .btn-promo-1 .promo-main { color: var(--accent); }
+  .btn-promo-2 .promo-main { color: #ffd700; }
+
+  .promo-sub {
+    font-size: 0.65rem;
+    color: var(--muted);
+  }
+
+  /* Promo mode indicator in results */
+  .promo-banner {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 16px;
+    border-radius: 10px;
+    margin-bottom: 16px;
+    font-size: 0.8rem;
+    animation: fadeUp 0.3s ease;
+  }
+  .promo-banner-1 { background: rgba(79,255,176,0.07); border: 1px solid rgba(79,255,176,0.2); color: var(--accent); }
+  .promo-banner-2 { background: rgba(255,215,0,0.07); border: 1px solid rgba(255,215,0,0.2); color: #ffd700; }
+  .promo-banner span { color: var(--muted); font-size: 0.75rem; }
+  .rub { font-size: 0.75em; opacity: 0.55; font-weight: 400; letter-spacing: 0; }
+  .stat-value .rub { font-size: 0.65em; }
+  .ys-val .rub { font-size: 0.65em; }
+  .cum-amt .rub { font-size: 0.8em; }
+  /* Early panel */
+  .early-panel { display: none; grid-column: 1 / -1; animation: fadeUp 0.3s ease; }
+  .early-panel.open { display: block; }
+  .ep-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+  .ep-title { font-family: 'Unbounded', sans-serif; font-size: 0.8rem; font-weight: 600; color: #ffd700; }
+  .ep-form { display: grid; grid-template-columns: 1fr 1fr auto auto; gap: 12px; align-items: end; margin-bottom: 16px; }
+  @media (max-width: 600px) { .ep-form { grid-template-columns: 1fr 1fr; } }
+  .ep-form label { margin: 0; font-size: 0.78rem; }
+  .ep-type-row { display: flex; gap: 10px; margin-bottom: 14px; }
+  .ep-list { display: flex; flex-direction: column; gap: 8px; }
+  .ep-item {
+    display: flex; justify-content: space-between; align-items: center;
+    background: var(--input-bg); border: 1px solid var(--border); border-radius: 10px;
+    padding: 10px 14px; font-size: 0.82rem;
+  }
+  .ep-item span { color: var(--muted); font-size: 0.75rem; margin-left: 8px; }
+  .ep-del { background: none; border: none; color: var(--warn); cursor: pointer; font-size: 1rem; padding: 2px 6px; border-radius: 4px; transition: background 0.15s; }
+  .ep-del:hover { background: rgba(255,107,53,0.1); }
+  .btn-add {
+    padding: 11px 16px; background: rgba(255,215,0,0.1); border: 1px solid rgba(255,215,0,0.4);
+    color: #ffd700; font-family: 'Onest', sans-serif; font-size: 0.82rem; border-radius: 10px;
+    cursor: pointer; transition: all 0.2s; white-space: nowrap;
+  }
+  .btn-add:hover { background: rgba(255,215,0,0.18); }
+  .tag { display: inline-block; padding: 2px 7px; border-radius: 4px; font-size: 0.65rem; font-weight: 600; margin-left: 5px; }
+  .tag-reduce { background: rgba(0,212,255,0.15); color: var(--accent2); }
+  .tag-shorten { background: rgba(79,255,176,0.15); color: var(--accent); }
+
+  /* Insurance toggles */
+  .insurance-row { display: flex; flex-direction: column; gap: 8px; margin-bottom: 4px; }
+  .ins-toggle {
+    display: flex; align-items: center; gap: 10px; cursor: pointer;
+    padding: 9px 13px; border-radius: 10px; border: 1px solid var(--border);
+    background: var(--input-bg); transition: all 0.2s; user-select: none; position: relative;
+  }
+  .ins-toggle:hover { border-color: rgba(79,255,176,0.3); }
+  .ins-check {
+    width: 16px; height: 16px; border-radius: 4px; border: 2px solid var(--border);
+    flex-shrink: 0; transition: all 0.2s; background: transparent; display: inline-block;
+  }
+  .ins-toggle.checked { border-color: rgba(79,255,176,0.4); background: rgba(79,255,176,0.05); }
+  .ins-toggle.checked .ins-check { background: var(--accent); border-color: var(--accent); box-shadow: 0 0 8px rgba(79,255,176,0.4); }
+  .ins-toggle span { font-size: 0.82rem; color: var(--muted); flex: 1; transition: color 0.2s; }
+  .ins-toggle.checked span { color: var(--text); }
+  .ins-toggle span em { font-style: normal; font-size: 0.7rem; opacity: 0.55; margin-left: 5px; }
+
+  .ins-prop-mode { margin-top: 6px; margin-bottom: 4px; padding: 0 2px; }
+  .ins-mode-row { display: flex; gap: 6px; }
+  .ins-mode-btn {
+    flex: 1;
+    padding: 6px 10px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: var(--input-bg);
+    color: var(--muted);
+    font-family: 'Onest', sans-serif;
+    font-size: 0.72rem;
+    cursor: pointer;
+    transition: all 0.18s;
+  }
+  .ins-mode-btn:hover { border-color: rgba(79,255,176,0.3); color: var(--text); }
+  .ins-mode-btn.active { border-color: var(--accent); color: var(--accent); background: rgba(79,255,176,0.07); }
+  #insPropModeWrap { display: none; }
+  .ins-toggle.checked + .ins-prop-mode,
+  #insPropertyToggle.checked ~ #insPropModeWrap { display: block; }
+</style>
+<script>
+function toggleIns(cbId, toggleId) {
+  var cb = document.getElementById(cbId);
+  var tg = document.getElementById(toggleId);
+  if (!cb || !tg) return;
+  cb.checked = !cb.checked;
+  tg.classList.toggle('checked', cb.checked);
+  if (cbId === 'insProperty') {
+    var wrap = document.getElementById('insPropModeWrap');
+    if (wrap) wrap.style.display = cb.checked ? 'block' : 'none';
+  }
+}
+
+var propInsMode = 'immediate';
+var activePromo = null;
+
+function setPromoActive(type) {
+  activePromo = type;
+  var b1 = document.querySelector('.btn-promo-1');
+  var b2 = document.querySelector('.btn-promo-2');
+  if (b1) b1.classList.toggle('promo-active', type === 1);
+  if (b2) b2.classList.toggle('promo-active', type === 2);
+}
+
+function setPropInsMode(mode) {
+  propInsMode = mode;
+  document.getElementById('insPropImmediate').classList.toggle('active', mode === 'immediate');
+  document.getElementById('insPropDate').classList.toggle('active', mode === 'date');
+  document.getElementById('insPropDateWrap').style.display = mode === 'date' ? 'block' : 'none';
+}
+</script>
+</head>
+<body>
+<div class="wrapper">
+  <h1>Ипотечный <span>калькулятор</span></h1>
+  <p class="subtitle">Методология Сбербанка России · Аннуитет · Проценты по дням · Страхование</p>
+
+  <div class="grid">
+
+    <!-- LEFT: params -->
+    <div class="card">
+      <div class="card-title">Параметры кредита</div>
+
+      <label>Стоимость недвижимости, ₽</label>
+      <input type="text" id="propVal" value="6 000 000" autocomplete="off" inputmode="numeric">
+      <input type="range" id="propRange" min="500000" max="30000000" step="100000" value="6000000">
+      <div class="range-labels"><span>500 тыс</span><span>30 млн</span></div>
+
+      <label>Первоначальный взнос, ₽</label>
+      <div class="money-input-wrap">
+        <input type="text" id="downPay" value="1 200 600" autocomplete="off" inputmode="numeric">
+        <span class="down-pct-badge" id="downPctBadge">20%</span>
+      </div>
+      <input type="range" id="downRange" min="0" max="15000000" step="50000" value="1200600">
+      <div class="range-labels"><span>0</span><span>15 млн</span></div>
+      <div class="quick-btns" id="downQuickBtns">
+        <button class="qbtn" onclick="setDownPct(10,this)">10%</button>
+        <button class="qbtn" onclick="setDownPct(15,this)">15%</button>
+        <button class="qbtn" onclick="setDownPct(20,this)">20%</button>
+        <button class="qbtn" onclick="setDownPct(30.01,this)">30.01% 🔥</button>
+        <button class="qbtn" onclick="setDownPct(50,this)">50%</button>
+      </div>
+
+      <label>Процентная ставка, %</label>
+      <input type="number" id="rate" value="20.5" step="0.1" min="0.1" max="50">
+      <input type="range" id="rateRange" min="0.1" max="30" step="0.1" value="20.5">
+      <div class="range-labels"><span>0,1%</span><span>30%</span></div>
+      <div class="quick-btns" id="rateQuickBtns">
+        <button class="qbtn rate-btn" onclick="setRate(0.1,this)">0,1%</button>
+        <button class="qbtn rate-btn" onclick="setRate(6,this)">6%</button>
+        <button class="qbtn rate-btn" onclick="setRate(8,this)">8%</button>
+        <button class="qbtn rate-btn" onclick="setRate(10,this)">10%</button>
+        <button class="qbtn rate-btn" onclick="setRate(12,this)">12%</button>
+        <button class="qbtn rate-btn" onclick="setRate(15,this)">15% 🔥</button>
+        <button class="qbtn rate-btn" onclick="setRate(20,this)">20%</button>
+        <button class="qbtn rate-btn active" onclick="setRate(20.5,this)">20.5% 🏦</button>
+      </div>
+
+      <label>Срок, лет</label>
+      <input type="number" id="term" value="20" step="1" min="1" max="30">
+      <input type="range" id="termRange" min="1" max="30" step="1" value="20">
+      <div class="range-labels"><span>1 год</span><span>30 лет</span></div>
+      <div class="quick-btns" id="termQuickBtns">
+        <button class="qbtn" onclick="setTerm(5,this)">5 лет</button>
+        <button class="qbtn" onclick="setTerm(10,this)">10 лет</button>
+        <button class="qbtn" onclick="setTerm(15,this)">15 лет</button>
+        <button class="qbtn active" onclick="setTerm(20,this)">20 лет</button>
+        <button class="qbtn" onclick="setTerm(25,this)">25 лет</button>
+        <button class="qbtn" onclick="setTerm(30,this)">30 лет</button>
+      </div>
+    </div>
+
+    <!-- RIGHT: options -->
+    <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;">
+      <div>
+        <div class="card-title">Тип платежа</div>
+        <div class="type-row">
+          <button class="type-btn active" id="btnAnnuity" onclick="setPayType('annuity')">Аннуитетный</button>
+          <button class="type-btn" id="btnDiff" onclick="setPayType('diff')">Дифференцированный</button>
+        </div>
+        <div class="card-title">Страхование (Сбербанк)</div>
+        <div class="insurance-row">
+
+          <!-- Жизнь и здоровье — считается сразу -->
+          <div class="ins-toggle" id="insLifeToggle" onclick="toggleIns('insLife','insLifeToggle')">
+            <div class="ins-check"></div>
+            <span>Жизнь и здоровье <em>~0.115%/год · ≈11 500 ₽ на 10 млн</em></span>
+            <input type="checkbox" id="insLife" style="display:none">
+          </div>
+
+          <!-- Недвижимость — с флагом режима -->
+          <div class="ins-toggle" id="insPropertyToggle" onclick="toggleIns('insProperty','insPropertyToggle')">
+            <div class="ins-check"></div>
+            <span>Недвижимость <em>~0.053%/год · ≈5 300 ₽ на 10 млн</em></span>
+            <input type="checkbox" id="insProperty" style="display:none">
+          </div>
+          <div class="ins-prop-mode" id="insPropModeWrap">
+            <div class="ins-mode-row">
+              <button class="ins-mode-btn active" id="insPropImmediate" onclick="setPropInsMode('immediate')">С первого месяца</button>
+              <button class="ins-mode-btn" id="insPropDate" onclick="setPropInsMode('date')">С даты сдачи</button>
+            </div>
+            <div id="insPropDateWrap" style="display:none;margin-top:8px;">
+              <input type="month" id="insPropStartDate" style="width:100%;" placeholder="Дата сдачи жилья">
+            </div>
+          </div>
+
+        </div>
+        <div class="card-title" style="margin-top:16px;">Дата первого платежа</div>
+        <input type="month" id="startDate" style="margin-bottom:20px;">
+        <button class="btn-secondary" id="earlyBtn" onclick="toggleEarly()">
+          <svg width="16" height="16" fill="none" viewBox="0 0 24 24"><path stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M12 5v14M5 12h14"/></svg>
+          Досрочные взносы
+        </button>
+      </div>
+      <div class="promo-btns">
+        <button class="btn-promo btn-promo-1" onclick="calculatePromo(1)">
+          <div class="promo-badge">ПИК</div>
+          <div class="promo-main">0,1% · 1 год</div>
+          <div class="promo-sub">затем 19,9%</div>
+        </button>
+        <button class="btn-promo btn-promo-2" onclick="calculatePromo(2)">
+          <div class="promo-badge">ПИК</div>
+          <div class="promo-main">10% · 2 года</div>
+          <div class="promo-sub">затем 19,9%</div>
+        </button>
+      </div>
+      <button class="btn-primary" onclick="calculate()">⚡ Рассчитать</button>
+    </div>
+
+    <!-- Early payments -->
+    <div class="card early-panel" id="earlyPanel">
+      <div class="ep-header">
+        <div class="ep-title">⭐ Досрочные взносы</div>
+        <div style="font-size:0.75rem;color:var(--muted);">★ отмечены в таблице платежей</div>
+      </div>
+      <div style="margin-bottom:14px;">
+        <div style="font-size:0.78rem;color:var(--muted);margin-bottom:8px;">Цель взноса:</div>
+        <div class="ep-type-row">
+          <button class="type-btn active" id="btnReduce" onclick="setEarlyType('reduce')">Уменьшить платёж <span class="tag tag-reduce">платёж ↓</span></button>
+          <button class="type-btn" id="btnShorten" onclick="setEarlyType('shorten')">Сократить срок <span class="tag tag-shorten">срок ↓</span></button>
+        </div>
+      </div>
+      <div class="ep-form">
+        <div>
+          <label>Дата досрочного платежа</label>
+          <input type="month" id="epMonth" style="width:100%;">
+        </div>
+        <div>
+          <label>Сумма, ₽</label>
+          <input type="text" id="epAmount" inputmode="numeric" autocomplete="off" placeholder="200 000">
+        </div>
+        <div><label>&nbsp;</label><button class="btn-add" onclick="addEarlyPayment()">+ Добавить</button></div>
+        <div><label>&nbsp;</label><button class="btn-add" onclick="addRecurring()" style="background:rgba(79,255,176,0.08);border-color:rgba(79,255,176,0.3);color:var(--accent);">↻ Ежемесячно</button></div>
+      </div>
+      <div id="epList" class="ep-list"></div>
+    </div>
+
+    <!-- Results -->
+    <div class="results card" id="results">
+      <div class="card-title">Результаты расчёта</div>
+      <div class="stats-row" id="statsRow"></div>
+
+      <div class="results-body">
+        <!-- Chart + table -->
+        <div>
+          <div class="chart-wrap"><canvas id="chart"></canvas></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <div class="card-title" style="margin:0;">График платежей</div>
+            <div style="font-size:0.75rem;color:var(--muted);" id="scheduleInfo"></div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr>
+                <th>№</th><th>Дата</th><th>Платёж</th>
+                <th>Осн. долг</th><th>Проценты</th><th>Страховка</th><th>Досрочно</th><th>Остаток</th>
+              </tr></thead>
+              <tbody id="scheduleBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- YEARLY INTEREST PANEL -->
+        <div class="yearly-panel" id="yearlyPanel">
+          <div class="yp-title">📊 Выплаченные % по годам</div>
+
+          <div id="yearlyNoData" class="no-data">Нажмите «Рассчитать»,<br>чтобы увидеть анализ по годам</div>
+
+          <div id="yearlyContent" style="display:none;">
+            <div class="year-display">
+              <div class="year-num" id="ypYearNum">1</div>
+              <div class="year-label">
+                <div class="year-label-main" id="ypYearLabel">Год 1</div>
+                <div class="year-label-sub">из <span id="ypTotalYears">—</span></div>
+              </div>
+            </div>
+
+            <input type="range" id="yearSlider" min="1" max="30" value="1">
+            <div class="year-ticks" id="yearTicks"></div>
+
+            <div class="ys-grid">
+              <div class="ys-card c1">
+                <div class="ys-lbl">Проценты за год</div>
+                <div class="ys-val" id="ypInterestYear">—</div>
+              </div>
+              <div class="ys-card c2">
+                <div class="ys-lbl">Тело долга за год</div>
+                <div class="ys-val" id="ypPrincipalYear">—</div>
+              </div>
+              <div class="ys-card c3">
+                <div class="ys-lbl">Остаток на конец</div>
+                <div class="ys-val" id="ypBalanceEnd">—</div>
+              </div>
+              <div class="ys-card c4">
+                <div class="ys-lbl">Накоп. % с начала</div>
+                <div class="ys-val" id="ypCumInterest">—</div>
+              </div>
+            </div>
+
+            <div class="progress-bar">
+              <div class="progress-fill" id="ypProgress" style="width:0%"></div>
+            </div>
+            <div class="progress-labels">
+              <span id="ypPaidPct">Погашено 0%</span>
+              <span id="ypRemaining">Остаток: —</span>
+            </div>
+
+            <div class="cum-section-title">Переплата нарастающим итогом</div>
+            <div class="cum-bar-list" id="cumBars"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+let payType = 'annuity';
+let earlyType = 'reduce';
+let earlyPayments = [];
+let activeDownPct = null; // tracks currently selected % button
+// activePromo declared in head script
+let recurringAmount = 0;
+let chartInstance = null;
+let earlyOpen = false;
+let yearlyData = [];
+let currentPrincipal = 0;
+
+document.getElementById('startDate').value = new Date().toISOString().slice(0,7);
+
+// Sync epMonth calendar min with startDate
+function syncEpMonthMin() {
+  const startStr = document.getElementById('startDate').value;
+  const epM = document.getElementById('epMonth');
+  if (startStr) {
+    epM.min = startStr;
+    if (!epM.value || epM.value < startStr) epM.value = startStr;
+  }
+}
+document.getElementById('startDate').addEventListener('change', syncEpMonthMin);
+syncEpMonthMin();
+
+// Init epAmount as formatted money input
+(function() {
+  const inp = document.getElementById('epAmount');
+  function applyFmtEp() {
+    const num = parseMoney(inp.value);
+    inp.value = num ? formatMoney(num) : '';
+  }
+  inp.addEventListener('input', () => {
+    const sel = inp.selectionStart;
+    const digitsB = inp.value.slice(0, sel).replace(/[^0-9]/g, '').length;
+    const num = parseMoney(inp.value);
+    const formatted = num ? formatMoney(num) : '';
+    inp.value = formatted;
+    let d = 0, newPos = formatted.length;
+    for (let i = 0; i < formatted.length; i++) {
+      if (/[0-9]/.test(formatted[i])) d++;
+      if (d === digitsB) { newPos = i + 1; break; }
+    }
+    inp.setSelectionRange(newPos, newPos);
+  });
+  inp.addEventListener('focus', () => setTimeout(() => inp.select(), 0));
+  inp.addEventListener('blur', applyFmtEp);
+  inp.addEventListener('paste', () => setTimeout(applyFmtEp, 0));
+})();
+// Show property insurance mode panel (checked by default)
+// Property insurance mode panel shown/hidden by toggleIns
+// Sberbank defaults
+document.getElementById('rate').value = 20.5;
+document.getElementById('rateRange').value = 20.5;
+// Highlight 20% rate quick btn closest
+
+
+// ---- Formatted money inputs (Excel-style) ----
+function parseMoney(str) {
+  // Strip ALL non-digit characters (spaces, thin spaces, nbsp, letters, etc.)
+  return parseInt(String(str).replace(/\D/g, ''), 10) || 0;
+}
+function formatMoney(n) {
+  const num = Math.round(n) || 0;
+  if (!num) return '';
+  // Use regular space — reliable across all browsers/regex
+  return num.toString().replace(/(\d)(?=(\d{3})+$)/g, '$1 ');
+}
+function initMoneyInput(inputId, rangeId) {
+  const inp = document.getElementById(inputId);
+  const rng = document.getElementById(rangeId);
+
+  function applyFormat() {
+    const num = parseMoney(inp.value);
+    inp.value = formatMoney(num);
+    rng.value = num;
+  }
+
+  inp.addEventListener('input', () => {
+    // Count digits before caret so we can restore position
+    const caretPos = inp.selectionStart;
+    const beforeCaret = inp.value.slice(0, caretPos);
+    const digitsBeforeCaret = beforeCaret.replace(/\D/g, '').length;
+
+    // Reformat
+    const num = parseMoney(inp.value);
+    const formatted = formatMoney(num);
+    inp.value = formatted;
+    rng.value = num;
+
+    // Restore caret: walk formatted string counting digits
+    let counted = 0, newCaret = formatted.length;
+    for (let i = 0; i < formatted.length; i++) {
+      if (/\d/.test(formatted[i])) counted++;
+      if (counted === digitsBeforeCaret) { newCaret = i + 1; break; }
+    }
+    inp.setSelectionRange(newCaret, newCaret);
+  });
+
+  inp.addEventListener('focus', () => setTimeout(() => inp.select(), 0));
+  inp.addEventListener('blur',  applyFormat);
+  // Also handle paste explicitly
+  inp.addEventListener('paste', () => setTimeout(applyFormat, 0));
+
+  rng.addEventListener('input', () => {
+    inp.value = formatMoney(parseInt(rng.value, 10));
+  });
+}
+initMoneyInput('propVal', 'propRange');
+initMoneyInput('downPay', 'downRange');
+
+function updateDownPct() {
+  const prop = parseMoney(document.getElementById('propVal').value);
+  const down = parseMoney(document.getElementById('downPay').value);
+  const badge = document.getElementById('downPctBadge');
+  if (!badge) return;
+  if (prop > 0 && down >= 0) {
+    const pct = (down / prop * 100).toFixed(2);
+    badge.textContent = pct + '%';
+  } else {
+    badge.textContent = '';
+  }
+}
+document.getElementById('propVal').addEventListener('input', () => {
+  setPromoActive(null);
+  updateDownPct();
+  // Re-apply active % to keep down payment in sync with property value
+  if (activeDownPct !== null) {
+    const prop = parseMoney(document.getElementById('propVal').value);
+    const val = Math.round(prop * activeDownPct / 100);
+    document.getElementById('downPay').value = formatMoney(val);
+    document.getElementById('downRange').value = val;
+    updateDownPct();
+  }
+});
+document.getElementById('propVal').addEventListener('blur', () => {
+  updateDownPct();
+  if (activeDownPct !== null) {
+    const prop = parseMoney(document.getElementById('propVal').value);
+    const val = Math.round(prop * activeDownPct / 100);
+    document.getElementById('downPay').value = formatMoney(val);
+    document.getElementById('downRange').value = val;
+    updateDownPct();
+  }
+});
+document.getElementById('propRange').addEventListener('input', () => {
+  setPromoActive(null);
+  if (activeDownPct !== null) {
+    const prop = parseInt(document.getElementById('propRange').value, 10);
+    const val = Math.round(prop * activeDownPct / 100);
+    document.getElementById('downPay').value = formatMoney(val);
+    document.getElementById('downRange').value = val;
+  }
+  updateDownPct();
+});
+// Manual downPay changes clear the active % lock
+document.getElementById('downPay').addEventListener('input', () => {
+  activeDownPct = null;
+  setPromoActive(null);
+  document.querySelectorAll('#downQuickBtns .qbtn').forEach(b => b.classList.remove('active'));
+  updateDownPct();
+});
+document.getElementById('downPay').addEventListener('blur', updateDownPct);
+document.getElementById('downRange').addEventListener('input', () => {
+  activeDownPct = null;
+  setPromoActive(null);
+  document.querySelectorAll('#downQuickBtns .qbtn').forEach(b => b.classList.remove('active'));
+  updateDownPct();
+});
+updateDownPct();
+
+function syncRange(inputId, rangeId, quickBtnsId) {
+  const inp = document.getElementById(inputId);
+  const rng = document.getElementById(rangeId);
+  const deactivate = () => {
+    if (quickBtnsId) document.querySelectorAll('#' + quickBtnsId + ' .qbtn').forEach(b => b.classList.remove('active'));
+    setPromoActive(null); // reset promo on manual param change
+  };
+  inp.addEventListener('input', () => { rng.value = inp.value; deactivate(); });
+  rng.addEventListener('input', () => { inp.value = rng.value; deactivate(); });
+}
+syncRange('rate', 'rateRange', 'rateQuickBtns');
+syncRange('term', 'termRange', 'termQuickBtns');
+
+function setDownPct(pct, btn) {
+  setPromoActive(null);
+  activeDownPct = pct;
+  const prop = parseMoney(document.getElementById('propVal').value);
+  const val = Math.round(prop * pct / 100);
+  document.getElementById('downPay').value = formatMoney(val);
+  document.getElementById('downRange').value = val;
+  updateDownPct();
+  document.querySelectorAll('#downQuickBtns .qbtn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+function setRate(r, btn) {
+  setPromoActive(null);
+  document.getElementById('rate').value = r;
+  document.getElementById('rateRange').value = r;
+  document.querySelectorAll('#rateQuickBtns .qbtn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+function setTerm(t, btn) {
+  setPromoActive(null);
+  document.getElementById('term').value = t;
+  document.getElementById('termRange').value = t;
+  document.querySelectorAll('#termQuickBtns .qbtn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+function setPayType(t) {
+  payType = t;
+  setPromoActive(null);
+  document.getElementById('btnAnnuity').classList.toggle('active', t==='annuity');
+  document.getElementById('btnDiff').classList.toggle('active', t==='diff');
+}
+function setEarlyType(t) {
+  earlyType = t;
+  document.getElementById('btnReduce').classList.toggle('active', t==='reduce');
+  document.getElementById('btnShorten').classList.toggle('active', t==='shorten');
+}
+function toggleEarly() {
+  earlyOpen = !earlyOpen;
+  document.getElementById('earlyPanel').classList.toggle('open', earlyOpen);
+  document.getElementById('earlyBtn').style.borderColor = earlyOpen ? '#ffd700' : 'var(--accent)';
+  document.getElementById('earlyBtn').style.color = earlyOpen ? '#ffd700' : 'var(--accent)';
+}
+// Convert calendar month string to loan month number
+function dateToLoanMonth(dateStr) {
+  const startStr = document.getElementById('startDate').value;
+  if (!dateStr || !startStr) return null;
+  const start = new Date(startStr + '-01');
+  const target = new Date(dateStr + '-01');
+  const diff = (target.getFullYear() - start.getFullYear()) * 12
+             + (target.getMonth() - start.getMonth()) + 1;
+  return diff >= 1 ? diff : null;
+}
+
+function loanMonthToDate(m) {
+  const startStr = document.getElementById('startDate').value;
+  if (!startStr) return null;
+  const d = new Date(startStr + '-01');
+  d.setMonth(d.getMonth() + m - 1);
+  return d.toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' });
+}
+
+function addEarlyPayment() {
+  const dateStr = document.getElementById('epMonth').value;
+  const amount = parseMoney(document.getElementById('epAmount').value);
+  if (!dateStr || !amount || amount <= 0) return;
+  const month = dateToLoanMonth(dateStr);
+  if (!month) { alert('Дата должна быть не раньше даты первого платежа'); return; }
+  earlyPayments.push({ month, amount, type: earlyType, dateStr });
+  earlyPayments.sort((a,b) => a.month - b.month);
+  renderEpList();
+  autoRecalculate();
+}
+
+function addRecurring() {
+  const amount = parseMoney(document.getElementById('epAmount').value);
+  if (!amount || amount <= 0) return;
+  recurringAmount = amount;
+  renderEpList();
+  autoRecalculate();
+}
+
+function removeEp(idx) {
+  earlyPayments.splice(idx, 1);
+  renderEpList();
+  autoRecalculate();
+}
+
+function clearRecurring() {
+  recurringAmount = 0;
+  renderEpList();
+  autoRecalculate();
+}
+
+function autoRecalculate() {
+  if (!document.getElementById('results').classList.contains('visible')) return;
+  if (activePromo) {
+    calculatePromo(activePromo);
+  } else {
+    calculate();
+  }
+}
+
+function renderEpList() {
+  const list = document.getElementById('epList');
+  list.innerHTML = '';
+  if (recurringAmount > 0) {
+    const el = document.createElement('div'); el.className = 'ep-item';
+    el.innerHTML = `<div>↻ Ежемесячно <b>+${fmt(recurringAmount)} ₽</b> <span>(${earlyType==='reduce'?'платёж ↓':'срок ↓'})</span></div><button class="ep-del" onclick="clearRecurring()">✕</button>`;
+    list.appendChild(el);
+  }
+  earlyPayments.forEach((ep, i) => {
+    const dateLabel = ep.dateStr
+      ? new Date(ep.dateStr + '-01').toLocaleDateString('ru-RU', {month:'long',year:'numeric'})
+      : `Месяц ${ep.month}`;
+    const el = document.createElement('div'); el.className = 'ep-item';
+    el.innerHTML = `<div>📅 ${dateLabel} · <b>+${fmt(ep.amount)} ₽</b> <span>(${ep.type==='reduce'?'платёж ↓':'срок ↓'})</span></div><button class="ep-del" onclick="removeEp(${i})">✕</button>`;
+    list.appendChild(el);
+  });
+}
+function fmt(n) {
+  const rounded = Math.round(n);
+  // Format with space as thousand separator for maximum readability
+  return rounded.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '\u2009');
+}
+// Format with ₽ sign styled separately
+function fmtR(n) {
+  return `${fmt(n)}&thinsp;<span class="rub">₽</span>`;
+}
+
+// ── Shared insurance helper ───────────────────────────────────────────────
+function calcInsAmt(m, balance, insLife, insProperty, curDate) {
+  let insAmt = 0;
+
+  const isLifeInsMonth = insLife && ((m - 1) % 12 === 0);
+  let isPropInsMonth = false;
+
+  if (insProperty) {
+    if (propInsMode === 'immediate') {
+      isPropInsMonth = ((m - 1) % 12 === 0);
+    } else {
+      const propStartStr = document.getElementById('insPropStartDate') &&
+                           document.getElementById('insPropStartDate').value;
+      if (propStartStr) {
+        const propStart = new Date(propStartStr + '-01');
+        if (curDate >= propStart) {
+          const diffMonths = (curDate.getFullYear() - propStart.getFullYear()) * 12
+                           + (curDate.getMonth()    - propStart.getMonth());
+          isPropInsMonth = (diffMonths % 12 === 0);
+        }
+      } else {
+        isPropInsMonth = ((m - 1) % 12 === 0);
+      }
+    }
+  }
+
+  if (isLifeInsMonth) insAmt += balance * INS_LIFE_RATE;
+  if (isPropInsMonth) insAmt += balance * INS_PROPERTY_RATE;
+  return Math.round(insAmt * 100) / 100;
+}
+
+function calculatePromo(type) {
+  setPromoActive(type);
+  const promoRate   = type === 1 ? 0.1 : 10;
+  const promoPeriod = type === 1 ? 12   : 24;
+  const mainRate    = 19.9;
+  const downPct     = 0.3001;
+
+  const propVal   = parseMoney(document.getElementById('propVal').value);
+  const termYears = parseInt(document.getElementById('term').value) || 0;
+  if (propVal <= 0 || termYears <= 0) return;
+
+  const downPay   = Math.round(propVal * downPct);
+  const principal = propVal - downPay;
+  const totalMonths = termYears * 12;
+  const startStr  = document.getElementById('startDate').value;
+  const startDate = startStr ? new Date(startStr + '-01') : new Date();
+
+  // Update UI to reflect applied params
+  activeDownPct = 30.01;
+  document.getElementById('downPay').value    = formatMoney(downPay);
+  document.getElementById('downRange').value  = downPay;
+  updateDownPct();
+  document.querySelectorAll('#downQuickBtns .qbtn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('#downQuickBtns .qbtn').forEach(b => { if (b.textContent.includes('30.01%')) b.classList.add('active'); });
+  document.getElementById('rate').value       = promoRate;
+  document.getElementById('rateRange').value  = promoRate;
+
+  // Highlight matching quick buttons
+  document.querySelectorAll('#downQuickBtns .qbtn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('#downQuickBtns .qbtn').forEach(b => { if (b.textContent.includes('30.01%')) b.classList.add('active'); });
+  document.querySelectorAll('#rateQuickBtns .qbtn').forEach(b => b.classList.remove('active'));
+  const rateStr = String(promoRate).replace('.', ',');
+  document.querySelectorAll('#rateQuickBtns .qbtn').forEach(b => { if (b.textContent.trim().startsWith(rateStr) || b.textContent.trim().startsWith(String(promoRate))) b.classList.add('active'); });
+
+  const mr1 = promoRate / 100 / 12;
+  const mr2 = mainRate  / 100 / 12;
+
+  let annuityPayment = mr1 > 0
+    ? principal * mr1 * Math.pow(1+mr1, totalMonths) / (Math.pow(1+mr1,totalMonths)-1)
+    : principal / totalMonths;
+
+  // Read insurance settings
+  const insLife     = document.getElementById('insLife').checked;
+  const insProperty = document.getElementById('insProperty').checked;
+
+  const getEarlyPromo = (m) => {
+    let sum = recurringAmount;
+    earlyPayments.forEach(ep => { if (ep.month === m) sum += ep.amount; });
+    return sum;
+  };
+
+  let balance = principal, totalPaid = 0, totalInterest = 0, totalInsurance = 0, rows = [];
+  let curDate = new Date(startDate);
+
+  for (let m = 1; m <= totalMonths && balance > 0.01; m++) {
+    const isPromo = m <= promoPeriod;
+    const mr = isPromo ? mr1 : mr2;
+
+    if (m === promoPeriod + 1 && balance > 0) {
+      const rem = totalMonths - m + 1;
+      annuityPayment = mr2 > 0
+        ? balance * mr2 * Math.pow(1+mr2, rem) / (Math.pow(1+mr2,rem)-1)
+        : balance / rem;
+    }
+
+    const interest       = balance * mr;
+    let principal_part   = Math.max(0, Math.min(annuityPayment, balance + interest) - interest);
+    const basePayment    = interest + principal_part;
+
+    // Insurance: annual charge
+    const insAmt = calcInsAmt(m, balance, insLife, insProperty, curDate);
+
+    // Early repayment
+    let earlyAmt = Math.min(getEarlyPromo(m), balance - principal_part);
+    if (earlyAmt < 0) earlyAmt = 0;
+
+    // earlyEffect for tooltip — capture BEFORE recalc
+    let earlyEffect = null;
+    if (earlyAmt > 0) {
+      if (earlyType === 'reduce') {
+        earlyEffect = { type: 'reduce', payBefore: annuityPayment }; // old value
+      } else {
+        earlyEffect = { type: 'shorten', savedMonths: null };
+      }
+    }
+
+    const payment = Math.round((basePayment + insAmt + earlyAmt) * 100) / 100;
+
+    balance -= principal_part + earlyAmt;
+    if (balance < 0) balance = 0;
+    totalPaid      += payment;
+    totalInterest  += interest;
+    totalInsurance += insAmt;
+
+    // Recalc annuity after early in reduce mode
+    if (earlyAmt > 0 && earlyType === 'reduce' && balance > 0) {
+      const rem = totalMonths - m;
+      if (rem > 0) {
+        // Use appropriate rate: promo rate during promo period, main rate after
+        const mrCur = isPromo ? mr1 : mr2;
+        annuityPayment = balance * mrCur * Math.pow(1+mrCur, rem) / (Math.pow(1+mrCur,rem)-1);
+      }
+    }
+
+    rows.push({
+      m, date: new Date(curDate),
+      payment, principal_part, interest, insAmt, earlyAmt, earlyEffect, balance,
+      isPromo,
+      isEarly: (recurringAmount > 0) || earlyPayments.some(ep => ep.month === m)
+    });
+    curDate.setMonth(curDate.getMonth() + 1);
+  }
+
+  // Fill earlyEffect details (same as calculate())
+  rows.forEach(r => {
+    if (r.earlyEffect && r.earlyEffect.type === 'reduce') {
+      const nextRow = rows[r.m];
+      const payAfter = nextRow ? (nextRow.payment - (nextRow.earlyAmt||0)) : null;
+      const diff = payAfter ? Math.round(r.earlyEffect.payBefore - payAfter) : null;
+      r.earlyEffect.payDiff = diff && diff > 0 ? diff : null;
+    }
+  });
+  const savedMosPromo = totalMonths - rows.length;
+  rows.forEach(r => {
+    if (r.earlyEffect && r.earlyEffect.type === 'shorten') {
+      r.earlyEffect.savedMonths = savedMosPromo > 0 ? savedMosPromo : null;
+    }
+  });
+
+  currentPrincipal = principal;
+  buildYearlyData(rows);
+
+  const label = type === 1
+    ? `<div class="promo-banner promo-banner-1">🏷 ПИК: <b>0,1%</b> первые 12 мес → <b>19,9%</b> <span>· взнос 30.01% · срок ${termYears} лет</span></div>`
+    : `<div class="promo-banner promo-banner-2">🏷 ПИК: <b>10%</b> первые 24 мес → <b>19,9%</b> <span>· взнос 30.01% · срок ${termYears} лет</span></div>`;
+
+  renderResults(rows, totalPaid, totalInterest, rows.length, totalMonths, label, true, totalInsurance);
+}
+
+function buildYearlyData(rows) {
+  yearlyData = [];
+  let cumInterest = 0;
+  const maxYear = Math.ceil(rows.length / 12);
+  for (let yr = 1; yr <= maxYear; yr++) {
+    const slice = rows.filter(r => r.m > (yr-1)*12 && r.m <= yr*12);
+    const yi = slice.reduce((s,r) => s+r.interest, 0);
+    const yp = slice.reduce((s,r) => s+r.principal_part+(r.earlyAmt||0), 0);
+    const yb = slice.length ? slice[slice.length-1].balance : 0;
+    cumInterest += yi;
+    yearlyData.push({ yr, yi, yp, yb, cumInterest });
+  }
+  return Math.ceil(rows.length / 12);
+}
+
+// ── Sberbank helpers ───────────────────────────────────────────────────────
+
+// Days between two Date objects
+function daysBetween(a, b) {
+  return Math.round((b - a) / 86400000);
+}
+
+// Is year a leap year?
+function isLeap(y) { return (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0; }
+
+// Sberbank interest for period [from, to): daily accrual, 365/366
+function sberInterest(balance, annualRate, fromDate, toDate) {
+  let interest = 0;
+  let d = new Date(fromDate);
+  while (d < toDate) {
+    const daysInYear = isLeap(d.getFullYear()) ? 366 : 365;
+    interest += balance * (annualRate / 100) / daysInYear;
+    d.setDate(d.getDate() + 1);
+  }
+  return interest;
+}
+
+// Annuity coefficient (standard, month-based) for initial payment calc
+function annuityCoef(mr, n) {
+  if (mr === 0) return 1 / n;
+  return mr * Math.pow(1+mr, n) / (Math.pow(1+mr, n) - 1);
+}
+
+// ── Insurance rates (annual % of outstanding balance) ──────────────────────
+const INS_PROPERTY_RATE = 0.00053; // ~0.053%/год · Квартира (СОГАЗ ~5 300 ₽ на 10 млн)
+const INS_LIFE_RATE     = 0.00115; // ~0.115%/год · Жизнь и здоровье (СОГАЗ ~11 480 ₽ на 10 млн)
+
+function calculate() {
+  const propVal    = parseMoney(document.getElementById('propVal').value);
+  const downPay    = parseMoney(document.getElementById('downPay').value);
+  const annualRate = parseFloat(document.getElementById('rate').value) || 0;
+  const termYears  = parseInt(document.getElementById('term').value) || 0;
+  const startStr   = document.getElementById('startDate').value;
+  const insProperty = document.getElementById('insProperty').checked;
+  const insLife     = document.getElementById('insLife').checked;
+
+  const principal   = propVal - downPay;
+  if (principal <= 0 || annualRate <= 0 || termYears <= 0) return;
+  currentPrincipal  = principal;
+
+  const totalMonths = termYears * 12;
+  const startDate   = startStr ? new Date(startStr + '-01') : new Date();
+
+  // ── Initial annuity payment (month-rate method, rounded to kopeck) ────────
+  const mr0 = annualRate / 100 / 12;
+  let annuityBase = payType === 'annuity'
+    ? Math.ceil(principal * annuityCoef(mr0, totalMonths) * 100) / 100
+    : 0;
+
+  const getEarly = (m) => {
+    let sum = recurringAmount;
+    earlyPayments.forEach(ep => { if (ep.month === m) sum += ep.amount; });
+    return sum;
+  };
+
+  let balance = principal;
+  let totalPaid = 0, totalInterest = 0, totalInsurance = 0;
+  let rows = [];
+  let curDate = new Date(startDate);
+
+  for (let m = 1; m <= totalMonths && balance > 0.005; m++) {
+    // Next payment date
+    const nextDate = new Date(curDate);
+    nextDate.setMonth(nextDate.getMonth() + 1);
+
+    // ── Interest: Sberbank day-count (daily, 365/366) ──────────────────────
+    let interest;
+    if (payType === 'annuity' || payType === 'diff') {
+      // Fast approximation with day-count: balance × rate/100 × days/daysInYear
+      const days = daysBetween(curDate, nextDate);
+      const daysInYear = isLeap(curDate.getFullYear()) ? 366 : 365;
+      interest = Math.round(balance * (annualRate / 100) * days / daysInYear * 100) / 100;
+    } else {
+      interest = Math.round(balance * mr0 * 100) / 100;
+    }
+
+    // ── Insurance: annual charge via shared helper ────────────────────────
+    const insAmt = calcInsAmt(m, balance, insLife, insProperty, curDate);
+
+    // ── Principal and payment ─────────────────────────────────────────────
+    let principal_part, payment;
+    if (payType === 'annuity') {
+      // Payment = rounded annuity; last month clears balance
+      const basePayment = Math.min(annuityBase, Math.ceil((balance + interest) * 100) / 100);
+      principal_part = Math.round((basePayment - interest) * 100) / 100;
+      if (principal_part < 0) principal_part = 0;
+      if (principal_part > balance) principal_part = balance;
+      payment = Math.round((interest + principal_part + insAmt) * 100) / 100;
+    } else {
+      // Differential
+      principal_part = Math.round((principal / totalMonths) * 100) / 100;
+      if (principal_part > balance) principal_part = balance;
+      payment = Math.round((principal_part + interest + insAmt) * 100) / 100;
+    }
+
+    // Early repayment
+    let earlyAmt = Math.min(getEarly(m), balance - principal_part);
+    if (earlyAmt < 0) earlyAmt = 0;
+
+    balance = Math.round((balance - principal_part - earlyAmt) * 100) / 100;
+    if (balance < 0) balance = 0;
+
+    totalPaid     += payment + earlyAmt;
+    totalInterest += interest;
+    totalInsurance += insAmt;
+
+    // Build tooltip — capture payBefore BEFORE annuity recalc
+    let earlyEffect = null;
+    if (earlyAmt > 0) {
+      if (earlyType === 'reduce') {
+        earlyEffect = { type: 'reduce', payBefore: annuityBase }; // old value
+      } else {
+        earlyEffect = { type: 'shorten', savedMonths: null };
+      }
+    }
+
+    // Recalculate annuity after early repayment (reduce-payment mode)
+    if (earlyAmt > 0 && earlyType === 'reduce' && payType === 'annuity' && balance > 0) {
+      const rem = totalMonths - m;
+      if (rem > 0) {
+        annuityBase = Math.ceil(balance * annuityCoef(mr0, rem) * 100) / 100;
+      }
+    }
+
+    rows.push({
+      m,
+      date: new Date(curDate),
+      payment: payment + earlyAmt,
+      principal_part,
+      interest,
+      insAmt,
+      earlyAmt,
+      balance,
+      earlyEffect,
+      isEarly: (recurringAmount > 0) || earlyPayments.some(ep => ep.month === m),
+      isPromo: false
+    });
+
+    curDate = new Date(nextDate);
+  }
+
+  // Fill earlyEffect.payDiff for reduce rows now that annuity has been recalculated
+  let prevAnnuity = null;
+  rows.forEach(r => {
+    if (r.earlyEffect && r.earlyEffect.type === 'reduce') {
+      // rows is 0-indexed; month m is at index m-1; next month is at index m
+      const nextRow = rows[r.m]; // r.m is 1-based month, so rows[r.m] = next month
+      const payAfter = nextRow ? (nextRow.payment - (nextRow.earlyAmt||0)) : null;
+      const diff = payAfter ? Math.round(r.earlyEffect.payBefore - payAfter) : null;
+      r.earlyEffect.payDiff = diff && diff > 0 ? diff : null;
+    }
+  });
+  // For shorten rows, compute saved months vs original
+  const savedMos = totalMonths - rows.length;
+  rows.forEach(r => {
+    if (r.earlyEffect && r.earlyEffect.type === 'shorten') {
+      r.earlyEffect.savedMonths = savedMos > 0 ? savedMos : null;
+    }
+  });
+
+  buildYearlyData(rows);
+  renderResults(rows, totalPaid, totalInterest, rows.length, totalMonths, '', false, totalInsurance);
+}
+
+// Shared render function
+function renderResults(rows, totalPaid, totalInterest, actualMonths, totalMonths, promoBannerHtml, isPromo, totalInsurance) {
+  totalInsurance = totalInsurance || 0;
+  const savedMonths = totalMonths - actualMonths;
+  const maxYear = Math.ceil(rows.length / 12);
+
+  // Promo banner
+  let bannerEl = document.getElementById('promoBanner');
+  if (!bannerEl) {
+    bannerEl = document.createElement('div');
+    bannerEl.id = 'promoBanner';
+    document.getElementById('statsRow').before(bannerEl);
+  }
+  bannerEl.innerHTML = promoBannerHtml;
+
+  // Stats — show current base payment (after any reduce-early recalcs)
+  // Find the last regular payment (no early amt) to show the effective monthly
+  const lastRegularRow = [...rows].reverse().find(r => r.earlyAmt === 0 && r.balance > 0);
+  const firstRegularRow = rows.find(r => r.earlyAmt === 0);
+  const firstPay = isPromo
+    ? (rows[0]?.payment||0) - (rows[0]?.earlyAmt||0)
+    : (firstRegularRow ? firstRegularRow.payment : (rows[0]?.payment||0) - (rows[0]?.earlyAmt||0));
+  // For reduce mode: show effective payment after dosrochniy
+  const hasReduce = !isPromo && earlyType === 'reduce' && earlyPayments.length > 0 && rows.some(r => r.earlyAmt > 0);
+  const effectivePay = hasReduce && lastRegularRow ? lastRegularRow.payment : firstPay;
+  const firstMainRow = isPromo ? rows.find(r => !r.isPromo) : null;
+  const mainPay = firstMainRow ? firstMainRow.payment : 0;
+  const insBlock = totalInsurance > 0
+    ? `<div class="stat" style="--stat-color:rgba(160,120,255,0.8)"><div class="stat-label">Страхование за весь срок</div><div class="stat-value" style="color:rgba(180,140,255,0.9)">${fmtR(totalInsurance)}</div></div>`
+    : '';
+  const promoPayBlock = isPromo
+    ? `<div class="stat"><div class="stat-label">Платёж льготный период</div><div class="stat-value" style="color:var(--accent)">${fmtR(firstPay)}</div></div>
+       <div class="stat warn"><div class="stat-label">Платёж после льготного</div><div class="stat-value">${fmtR(mainPay)}</div></div>`
+    : hasReduce
+      ? `<div class="stat"><div class="stat-label">Платёж начальный</div><div class="stat-value" style="opacity:0.6;text-decoration:line-through;font-size:0.85em">${fmtR(firstPay)}</div></div>
+         <div class="stat"><div class="stat-label">Платёж после досрочки</div><div class="stat-value" style="color:var(--accent)">${fmtR(effectivePay)}</div></div>`
+      : `<div class="stat"><div class="stat-label">Ежемесячный платёж</div><div class="stat-value">${fmtR(firstPay)}</div></div>`;
+  document.getElementById('statsRow').innerHTML = `
+    ${promoPayBlock}
+    <div class="stat warn">
+      <div class="stat-label">Переплата по %</div>
+      <div class="stat-value">${fmtR(totalInterest)}</div>
+    </div>
+    <div class="stat blue">
+      <div class="stat-label">Общая сумма выплат</div>
+      <div class="stat-value">${fmtR(totalPaid)}</div>
+    </div>
+    ${insBlock}
+    <div class="stat gold">
+      <div class="stat-label">Фактический срок</div>
+      <div class="stat-value">${actualMonths} мес${savedMonths>0?` <small style="font-size:0.55em;color:#aaa">−${savedMonths}</small>`:''}</div>
+    </div>
+  `;
+
+  // Chart
+  const step = Math.max(1, Math.floor(rows.length / 24));
+  const filtered = rows.filter((_,i) => i % step === 0);
+  const ctx = document.getElementById('chart').getContext('2d');
+  if (chartInstance) chartInstance.destroy();
+  chartInstance = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: filtered.map(r => r.date.toLocaleDateString('ru-RU',{month:'short',year:'2-digit'})),
+      datasets: [
+        { label: 'Основной долг', data: filtered.map(r => Math.round(r.principal_part)), backgroundColor: 'rgba(79,255,176,0.7)', borderRadius: 3 },
+        { label: 'Проценты', data: filtered.map(r => Math.round(r.interest)), backgroundColor: 'rgba(255,107,53,0.7)', borderRadius: 3 },
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { labels: { color:'#8899bb', font:{size:11} } }, tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${fmt(c.raw)} ₽` } } },
+      scales: {
+        x: { stacked: true, ticks: { color:'#5a6380', maxRotation:45 }, grid: { color:'rgba(255,255,255,0.03)' } },
+        y: { stacked: true, ticks: { color:'#5a6380', callback: v => fmt(v)+' ₽' }, grid: { color:'rgba(255,255,255,0.05)' } }
+      }
+    }
+  });
+
+  // Table
+  const tbody = document.getElementById('scheduleBody');
+  tbody.innerHTML = '';
+  rows.forEach(r => {
+    const tr = document.createElement('tr');
+    if (r.isEarly && r.earlyAmt > 0) tr.className = 'early-row';
+    else if (r.isPromo) tr.className = 'promo-row';
+
+    // Build early payment cell with tooltip
+    let earlyCell;
+    if (r.earlyAmt > 0) {
+      let tipText = '';
+      if (r.earlyEffect) {
+        if (r.earlyEffect.type === 'reduce' && r.earlyEffect.payDiff) {
+          tipText = `платёж ↓ на ${fmt(r.earlyEffect.payDiff)} ₽/мес`;
+        } else if (r.earlyEffect.type === 'shorten' && r.earlyEffect.savedMonths) {
+          const yrs = Math.floor(r.earlyEffect.savedMonths / 12);
+          const mos = r.earlyEffect.savedMonths % 12;
+          tipText = `срок ↓ на ${yrs>0?yrs+'г ':''} ${mos>0?mos+'мес':''}`.trim();
+        }
+      }
+      const amtTxt = `+${fmt(r.earlyAmt)} ₽`;
+      earlyCell = tipText
+        ? `<span class="ep-tooltip-wrap"><span style="color:#ffd700;cursor:help">${amtTxt}</span><span class="ep-tip">📉 ${tipText}</span></span>`
+        : `<span style="color:#ffd700">${amtTxt}</span>`;
+    } else {
+      earlyCell = '—';
+    }
+
+    tr.innerHTML = `
+      <td>${r.m}${r.isPromo ? ' <span class="promo-dot">★</span>' : ''}</td>
+      <td>${r.date.toLocaleDateString('ru-RU',{month:'short',year:'numeric'})}</td>
+      <td><b>${fmtR(r.payment)}</b></td>
+      <td>${fmtR(r.principal_part)}</td>
+      <td style="color:var(--warn)">${fmtR(r.interest)}</td>
+      <td style="color:rgba(180,140,255,0.9)">${r.insAmt>0?'<span title="Ежегодный взнос">📋 '+fmtR(r.insAmt)+'</span>':'—'}</td>
+      <td>${earlyCell}</td>
+      <td style="color:var(--accent2)">${fmtR(r.balance)}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  document.getElementById('scheduleInfo').textContent = `${rows.length} платежей`;
+  document.getElementById('results').className = 'results card visible';
+
+  initYearlyPanel(maxYear);
+  document.getElementById('results').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+// ===== YEARLY PANEL =====
+function initYearlyPanel(maxYear) {
+  document.getElementById('yearlyNoData').style.display = 'none';
+  document.getElementById('yearlyContent').style.display = 'block';
+
+  const slider = document.getElementById('yearSlider');
+  slider.min = 1; slider.max = maxYear; slider.value = 1;
+  document.getElementById('ypTotalYears').textContent = maxYear + (maxYear===1?' год':maxYear<5?' года':' лет');
+
+  // Ticks
+  const ticks = document.getElementById('yearTicks');
+  ticks.innerHTML = '';
+  const positions = [1, Math.ceil(maxYear*0.25), Math.ceil(maxYear*0.5), Math.ceil(maxYear*0.75), maxYear];
+  [...new Set(positions)].forEach(y => {
+    const span = document.createElement('span');
+    span.textContent = y+'г';
+    ticks.appendChild(span);
+  });
+
+  renderCumBars();
+  slider.oninput = () => updateYearView(parseInt(slider.value));
+  updateYearView(1);
+}
+
+function renderCumBars() {
+  const container = document.getElementById('cumBars');
+  container.innerHTML = '';
+  const maxCum = yearlyData.length ? yearlyData[yearlyData.length-1].cumInterest : 1;
+  yearlyData.forEach(yd => {
+    const row = document.createElement('div');
+    row.className = 'cum-row';
+    row.id = `cyr-${yd.yr}`;
+    row.onclick = () => {
+      document.getElementById('yearSlider').value = yd.yr;
+      updateYearView(yd.yr);
+    };
+    const pct = maxCum > 0 ? (yd.yi / maxCum * 100) : 0;
+    row.innerHTML = `
+      <div class="cum-yr">${yd.yr}г</div>
+      <div class="cum-track"><div class="cum-fill" id="cf-${yd.yr}" style="width:${Math.max(2,pct)}%"></div></div>
+      <div class="cum-amt">${fmtR(yd.cumInterest)}</div>
+    `;
+    container.appendChild(row);
+  });
+}
+
+function updateYearView(yr) {
+  const yd = yearlyData.find(d => d.yr === yr);
+  if (!yd) return;
+  document.getElementById('ypYearNum').textContent = yr;
+  document.getElementById('ypYearLabel').textContent = 'Год ' + yr;
+  document.getElementById('ypInterestYear').innerHTML = fmtR(yd.yi);
+  document.getElementById('ypPrincipalYear').innerHTML = fmtR(yd.yp);
+  document.getElementById('ypBalanceEnd').innerHTML = fmtR(yd.yb);
+  document.getElementById('ypCumInterest').innerHTML = fmtR(yd.cumInterest);
+
+  const paidOff = currentPrincipal > 0 ? Math.round((1 - yd.yb / currentPrincipal) * 100) : 100;
+  document.getElementById('ypProgress').style.width = Math.min(100, Math.max(0, paidOff)) + '%';
+  document.getElementById('ypPaidPct').textContent = `Погашено ${Math.min(100, paidOff)}%`;
+  document.getElementById('ypRemaining').innerHTML = `Остаток: ${fmtR(yd.yb)}`;
+
+  document.querySelectorAll('.cum-row').forEach(r => r.classList.remove('highlighted'));
+  document.querySelectorAll('.cum-fill').forEach(f => f.classList.remove('hl'));
+  const targetRow = document.getElementById(`cyr-${yr}`);
+  const targetFill = document.getElementById(`cf-${yr}`);
+  if (targetRow) {
+    targetRow.classList.add('highlighted');
+    targetFill.classList.add('hl');
+    targetRow.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+}
+</script>
+</body>
+</html>
